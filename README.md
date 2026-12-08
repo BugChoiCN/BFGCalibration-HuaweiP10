@@ -1,6 +1,6 @@
 # BFG 电量校准 · 华为 P10 适配分支
 
-这是 [deepplayer/BFGCalibration](https://github.com/deepplayer/BFGCalibration) 的 fork，**唯一的改动目的：让它能装在华为 P10（Android 8.0 / EMUI 8）上正常跑起来**——能导入九号出行 APK、能启动九号出行、能登录。
+这是 [deepplayer/BFGCalibration](https://github.com/deepplayer/BFGCalibration) 的 fork（本仓库：`BugChoiCN/BFGCalibration-HuaweiP10`），**唯一的改动目的：让它能装在华为 P10（Android 8.0 / EMUI 8）上正常跑起来**——能导入九号出行 APK、能启动九号出行、能登录。
 
 功能、界面、协议、校准逻辑都与上游一致，没有新增任何功能，也没有删任何入口。
 
@@ -23,7 +23,7 @@
 
 ## 下载安装包
 
-Release 页面：<https://github.com/BugChoiCN/BFGCalibration/releases/tag/v5.0.35-p10>
+Release 页面：<https://github.com/BugChoiCN/BFGCalibration-HuaweiP10/releases/tag/v5.0.35-p10>
 
 | 文件 | 大小 | 说明 |
 |---|---|---|
