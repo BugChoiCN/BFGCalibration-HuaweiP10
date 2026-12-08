@@ -25,6 +25,7 @@ import top.niunaijun.blackbox.app.BActivityThread;
 import top.niunaijun.blackbox.fake.service.context.providers.ContentProviderStub;
 import top.niunaijun.blackbox.fake.service.context.providers.SystemProviderStub;
 import top.niunaijun.blackbox.fake.service.context.providers.VirtualMediaProviderStub;
+import top.niunaijun.blackbox.utils.Slog;
 import top.niunaijun.blackbox.utils.compat.BuildCompat;
 
 
@@ -101,6 +102,41 @@ public class ContentProviderDelegate {
                         wrapProvider(iInterface, providerName));
                 BRActivityThreadProviderClientRecordP.get(value)._set_mNames(new String[]{providerName});
             }
+        }
+    }
+
+    /**
+     * Some apps (e.g. Ninebot, via its embedded NetEase "Yidun" shell) read
+     * Settings.Global from Application.attachBaseContext, which runs BEFORE
+     * installProviders()/init() in BActivityThread.handleBindApplication. At that point
+     * the framework's Settings$Global.sNameValueCache still holds the raw system
+     * IContentProvider, so the read goes straight to the real SettingsProvider and is
+     * rejected by AppOpsManager.checkPackage ("Package ... does not belong to <uid>").
+     * The SecurityException then crosses back into native code (libnesec.so) which aborts.
+     * Call this early to clear and re-acquire/wrap the settings provider before the
+     * Application is created.
+     */
+    public static void initSettingsProviderEarly() {
+        try {
+            clearSettingProvider();
+            // Force the framework to re-acquire 'settings' and cache it. The subsequent
+            // wrap happens through the ActivityThread provider map below.
+            BlackBoxCore.getContext().getContentResolver()
+                    .call(Uri.parse("content://settings"), "", null, null);
+            Object activityThread = BlackBoxCore.mainThread();
+            ArrayMap<Object, Object> map = (ArrayMap<Object, Object>) BRActivityThread.get(activityThread).mProviderMap();
+            if (map == null) return;
+            for (Object value : map.values()) {
+                String[] mNames = BRActivityThreadProviderClientRecordP.get(value).mNames();
+                if (mNames == null || mNames.length <= 0) continue;
+                if (!"settings".equals(mNames[0])) continue;
+                final IInterface iInterface = BRActivityThreadProviderClientRecordP.get(value).mProvider();
+                if (iInterface instanceof Proxy) continue;
+                IInterface wrapped = wrapProvider(iInterface, "settings");
+                BRActivityThreadProviderClientRecordP.get(value)._set_mProvider(wrapped);
+            }
+        } catch (Throwable t) {
+            Slog.w(TAG, "initSettingsProviderEarly failed: " + t.getMessage());
         }
     }
 

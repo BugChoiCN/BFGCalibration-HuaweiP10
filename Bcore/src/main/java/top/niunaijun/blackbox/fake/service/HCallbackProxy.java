@@ -67,30 +67,57 @@ public class HCallbackProxy implements IInjectHook, Handler.Callback {
         return hCallback != null && hCallback != this;
     }
 
+    // Fallback for OEM ROMs (e.g. Huawei EMUI) where hidden ActivityThread$H
+    // constants can not be resolved via reflection and return null Integer.
+    private static final int FALLBACK_EXECUTE_TRANSACTION = 159;
+    private static final int FALLBACK_LAUNCH_ACTIVITY = 100;
+    private static final int FALLBACK_CREATE_SERVICE = 114;
+
+    private static int safeWhat(Integer value, int fallback) {
+        return value == null ? fallback : value;
+    }
+
     @Override
     public boolean handleMessage(@NonNull Message msg) {
         if (!mBeing.getAndSet(true)) {
             try {
                 if (BuildCompat.isPie()) {
-                    if (msg.what == BRActivityThreadH.get().EXECUTE_TRANSACTION()) {
+                    int executeTransaction = safeWhat(BRActivityThreadH.get().EXECUTE_TRANSACTION(),
+                            FALLBACK_EXECUTE_TRANSACTION);
+                    if (msg.what == executeTransaction) {
                         if (handleLaunchActivity(msg.obj)) {
                             getH().sendMessageAtFrontOfQueue(Message.obtain(msg));
                             return true;
                         }
                     }
                 } else {
-                    if (msg.what == BRActivityThreadH.get().LAUNCH_ACTIVITY()) {
+                    int launchActivity = safeWhat(BRActivityThreadH.get().LAUNCH_ACTIVITY(),
+                            FALLBACK_LAUNCH_ACTIVITY);
+                    if (msg.what == launchActivity) {
                         if (handleLaunchActivity(msg.obj)) {
                             getH().sendMessageAtFrontOfQueue(Message.obtain(msg));
                             return true;
                         }
                     }
                 }
-                if (msg.what == BRActivityThreadH.get().CREATE_SERVICE()) {
+                int createService = safeWhat(BRActivityThreadH.get().CREATE_SERVICE(),
+                        FALLBACK_CREATE_SERVICE);
+                if (msg.what == createService) {
                     return handleCreateService(msg.obj);
                 }
                 if (mOtherCallback != null) {
                     return mOtherCallback.handleMessage(msg);
+                }
+                return false;
+            } catch (Throwable t) {
+                // Never let a single reflection/hook failure kill the whole
+                // virtual (:black) process main loop. Fall through to the
+                // original callback so the host app keeps running.
+                Slog.e(TAG, "handleMessage failed: " + t);
+                if (mOtherCallback != null) {
+                    try {
+                        return mOtherCallback.handleMessage(msg);
+                    } catch (Throwable ignored) { }
                 }
                 return false;
             } finally {

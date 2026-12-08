@@ -66,7 +66,7 @@ public class ISettingsProviderProxy extends ClassInvocationStub {
                 return method.invoke(who, args);
             } catch (Exception e) {
                 String errorMsg = e.getMessage();
-                if (errorMsg != null && errorMsg.contains("Calling uid") && errorMsg.contains("doesn't match source uid")) {
+                if ((errorMsg != null && ((errorMsg.contains("Calling uid") && errorMsg.contains("doesn't match source uid")) || errorMsg.contains("does not belong to") || errorMsg.contains("doesn't belong to")))) {
                     Slog.w(TAG, "UID mismatch in getStringForUser, returning safe default: " + errorMsg);
                     return "true"; 
                 }
@@ -104,7 +104,7 @@ public class ISettingsProviderProxy extends ClassInvocationStub {
                 return method.invoke(who, args);
             } catch (Exception e) {
                 String errorMsg = e.getMessage();
-                if (errorMsg != null && errorMsg.contains("Calling uid") && errorMsg.contains("doesn't match source uid")) {
+                if ((errorMsg != null && ((errorMsg.contains("Calling uid") && errorMsg.contains("doesn't match source uid")) || errorMsg.contains("does not belong to") || errorMsg.contains("doesn't belong to")))) {
                     Slog.w(TAG, "UID mismatch in getString, returning safe default: " + errorMsg);
                     return "true"; 
                 }
@@ -128,7 +128,7 @@ public class ISettingsProviderProxy extends ClassInvocationStub {
                 return method.invoke(who, args);
             } catch (Exception e) {
                 String errorMsg = e.getMessage();
-                if (errorMsg != null && errorMsg.contains("Calling uid") && errorMsg.contains("doesn't match source uid")) {
+                if ((errorMsg != null && ((errorMsg.contains("Calling uid") && errorMsg.contains("doesn't match source uid")) || errorMsg.contains("does not belong to") || errorMsg.contains("doesn't belong to")))) {
                     Slog.w(TAG, "UID mismatch in getIntForUser, returning safe default: " + errorMsg);
                     return 1; 
                 }
@@ -151,7 +151,7 @@ public class ISettingsProviderProxy extends ClassInvocationStub {
                 return method.invoke(who, args);
             } catch (Exception e) {
                 String errorMsg = e.getMessage();
-                if (errorMsg != null && errorMsg.contains("Calling uid") && errorMsg.contains("doesn't match source uid")) {
+                if ((errorMsg != null && ((errorMsg.contains("Calling uid") && errorMsg.contains("doesn't match source uid")) || errorMsg.contains("does not belong to") || errorMsg.contains("doesn't belong to")))) {
                     Slog.w(TAG, "UID mismatch in getInt, returning safe default: " + errorMsg);
                     return 1; 
                 }
@@ -168,7 +168,7 @@ public class ISettingsProviderProxy extends ClassInvocationStub {
                 return method.invoke(who, args);
             } catch (Exception e) {
                 String errorMsg = e.getMessage();
-                if (errorMsg != null && errorMsg.contains("Calling uid") && errorMsg.contains("doesn't match source uid")) {
+                if ((errorMsg != null && ((errorMsg.contains("Calling uid") && errorMsg.contains("doesn't match source uid")) || errorMsg.contains("does not belong to") || errorMsg.contains("doesn't belong to")))) {
                     Slog.w(TAG, "UID mismatch in getLongForUser, returning safe default: " + errorMsg);
                     return 1L; 
                 }
@@ -185,7 +185,7 @@ public class ISettingsProviderProxy extends ClassInvocationStub {
                 return method.invoke(who, args);
             } catch (Exception e) {
                 String errorMsg = e.getMessage();
-                if (errorMsg != null && errorMsg.contains("Calling uid") && errorMsg.contains("doesn't match source uid")) {
+                if ((errorMsg != null && ((errorMsg.contains("Calling uid") && errorMsg.contains("doesn't match source uid")) || errorMsg.contains("does not belong to") || errorMsg.contains("doesn't belong to")))) {
                     Slog.w(TAG, "UID mismatch in getLong, returning safe default: " + errorMsg);
                     return 1L; 
                 }
@@ -202,7 +202,7 @@ public class ISettingsProviderProxy extends ClassInvocationStub {
                 return method.invoke(who, args);
             } catch (Exception e) {
                 String errorMsg = e.getMessage();
-                if (errorMsg != null && errorMsg.contains("Calling uid") && errorMsg.contains("doesn't match source uid")) {
+                if ((errorMsg != null && ((errorMsg.contains("Calling uid") && errorMsg.contains("doesn't match source uid")) || errorMsg.contains("does not belong to") || errorMsg.contains("doesn't belong to")))) {
                     Slog.w(TAG, "UID mismatch in getFloatForUser, returning safe default: " + errorMsg);
                     return 1.0f; 
                 }
@@ -219,7 +219,7 @@ public class ISettingsProviderProxy extends ClassInvocationStub {
                 return method.invoke(who, args);
             } catch (Exception e) {
                 String errorMsg = e.getMessage();
-                if (errorMsg != null && errorMsg.contains("Calling uid") && errorMsg.contains("doesn't match source uid")) {
+                if ((errorMsg != null && ((errorMsg.contains("Calling uid") && errorMsg.contains("doesn't match source uid")) || errorMsg.contains("does not belong to") || errorMsg.contains("doesn't belong to")))) {
                     Slog.w(TAG, "UID mismatch in getFloat, returning safe default: " + errorMsg);
                     return 1.0f; 
                 }

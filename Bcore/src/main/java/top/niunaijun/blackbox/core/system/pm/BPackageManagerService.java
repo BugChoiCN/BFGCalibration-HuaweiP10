@@ -797,7 +797,13 @@ public class BPackageManagerService extends IBPackageManagerService.Stub impleme
             }
             BPackageSettings bPackageSettings = mSettings.getPackageLPw(aPackage.packageName, aPackage, option);
 
-            
+            // On some OEM ROMs (e.g. Huawei EMUI) PackageParser$Package.baseCodePath
+            // is hidden/renamed and resolves to null. Fall back to the staged
+            // APK path so CopyExecutor can find and copy the source package.
+            if (bPackageSettings.pkg.baseCodePath == null && apkFile != null) {
+                bPackageSettings.pkg.baseCodePath = apkFile.getAbsolutePath();
+            }
+
             BProcessManagerService.get().killPackageAsUser(aPackage.packageName, userId);
 
             int i = BPackageInstallerService.get().installPackageAsUser(bPackageSettings, userId);

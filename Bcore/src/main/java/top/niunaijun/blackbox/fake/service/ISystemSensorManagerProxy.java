@@ -47,7 +47,7 @@ public class ISystemSensorManagerProxy extends ClassInvocationStub {
             } catch (SecurityException e) {
                 
                 String message = e.getMessage();
-                if (message != null && message.contains("Calling uid") && message.contains("doesn't match source uid")) {
+                if ((message != null && ((message.contains("Calling uid") && message.contains("doesn't match source uid")) || message.contains("does not belong to") || message.contains("doesn't belong to")))) {
                     Slog.w(TAG, "UID mismatch in SystemSensorManager constructor, creating safe fallback: " + message);
                     return createSafeSensorManager();
                 }

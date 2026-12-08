@@ -18,14 +18,22 @@ import android.text.TextUtils;
 import android.util.Log;
 
 import java.lang.reflect.Field;
+import java.lang.reflect.Proxy;
 import java.util.Locale;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+
+import android.os.IInterface;
 
 import black.android.app.BRActivity;
 import black.android.app.BRActivityThread;
 import black.android.app.BRContextImpl;
 import black.android.app.BRContextImplKitkat;
+import black.android.providers.BRSettingsContentProviderHolder;
+import black.android.providers.BRSettingsGlobal;
+import black.android.providers.BRSettingsNameValueCacheOreo;
+import black.android.providers.BRSettingsSecure;
+import black.android.providers.BRSettingsSystem;
 import top.niunaijun.blackbox.BlackBoxCore;
 import top.niunaijun.blackbox.app.BActivityThread;
 import top.niunaijun.blackbox.fake.hook.HookManager;
@@ -274,6 +282,15 @@ public final class AppInstrumentation extends BaseInstrumentationDelegate implem
         ContextCompat.fix(safeContext);
         String packageName = resolvePackageName(safeContext);
 
+        // Install a fake Settings provider before the app's Application is created.
+        // Ninebot's embedded NetEase Yidun shell reads Settings.Global from
+        // attachBaseContext; in the virtual process the real SettingsProvider rejects it
+        // ("Package ... does not belong to <uid>") and the SecurityException crossing back
+        // into libnesec.so's JNI causes ART to abort. The fake provider answers locally.
+        if (NINEBOT_PACKAGE.equals(packageName)) {
+            installFakeSettingsProvider();
+        }
+
         if (shouldUsePlainApplicationDirectly(packageName, className)) {
             return createPlainApplication(cl, safeContext, packageName, className, "cached-failure-policy", null);
         }
@@ -303,6 +320,125 @@ public final class AppInstrumentation extends BaseInstrumentationDelegate implem
             }
             throw new RuntimeException(t);
         }
+    }
+
+    /**
+     * Replace the framework's cached Settings content provider with a local fake so that
+     * Settings.Global.getInt() (called by Ninebot's embedded NetEase Yidun JNI during
+     * Application.attachBaseContext) is answered locally instead of going through Binder.
+     * The real SettingsProvider rejects the virtual app's package ("does not belong to
+     * <uid>") and the resulting SecurityException, crossing back into native code, aborts
+     * the process with SIGABRT. Answering locally avoids the Binder call entirely.
+     */
+    private static void installFakeSettingsProvider() {
+        // Patch all three settings tables (Global/System/Secure). Different framework code
+        // reads each one: Yidun reads Global; HwPhoneWindow reads Global; AudioManager /
+        // View.playSoundEffect read System. Leaving any one unpatched lets the real provider
+        // be reached and throw "does not belong to <uid>".
+        patchSettingsCache("Global");
+        patchSettingsCache("System");
+        patchSettingsCache("Secure");
+    }
+
+    private static void patchSettingsCache(String which) {
+        try {
+            Object cache;
+            if ("System".equals(which)) {
+                cache = BRSettingsSystem.get().sNameValueCache();
+            } else if ("Secure".equals(which)) {
+                cache = BRSettingsSecure.get().sNameValueCache();
+            } else {
+                cache = BRSettingsGlobal.get().sNameValueCache();
+            }
+            if (cache == null) {
+                Log.w(TAG, "[SettingsPatch] " + which + " sNameValueCache is null, skip");
+                return;
+            }
+
+            Object holder;
+            try {
+                holder = BRSettingsNameValueCacheOreo.get(cache).mProviderHolder();
+            } catch (Throwable t) {
+                holder = null;
+            }
+
+            IInterface realProvider;
+            final Object target;
+            if (holder != null) {
+                target = holder;
+                realProvider = BRSettingsContentProviderHolder.get(holder).mContentProvider();
+            } else {
+                // Pre-Oreo (or ROM variant): mContentProvider lives directly on the cache.
+                target = cache;
+                realProvider = null;
+            }
+
+            final IInterface baseProvider = realProvider;
+            ClassLoader cl = IInterface.class.getClassLoader();
+            Class<?> icpClass;
+            try {
+                icpClass = Class.forName("android.content.IContentProvider");
+            } catch (Throwable t) {
+                icpClass = null;
+            }
+            if (icpClass == null) {
+                Log.w(TAG, "[SettingsPatch] IContentProvider class not found, skip");
+                return;
+            }
+
+            Object fake = Proxy.newProxyInstance(cl, new Class<?>[]{icpClass}, (proxy, method, args) -> {
+                String name = method.getName();
+                if ("asBinder".equals(name)) {
+                    return baseProvider != null ? baseProvider.asBinder() : null;
+                }
+                if ("call".equals(name)) {
+                    String key = "?";
+                    try {
+                        if (args != null && args.length > 2 && args[2] instanceof String) {
+                            key = (String) args[2];
+                        }
+                    } catch (Throwable ignored) {
+                    }
+                    Log.w(TAG, "[SettingsPatch] " + which + ".call() key=" + key + " -> returning local default");
+                    Bundle result = new Bundle();
+                    result.putString("value", "0");
+                    return result;
+                }
+                Class<?> rt = method.getReturnType();
+                if (rt == boolean.class) return false;
+                if (rt == int.class) return 0;
+                if (rt == long.class) return 0L;
+                if (rt == float.class) return 0f;
+                if (rt == double.class) return 0d;
+                return null;
+            });
+
+            if (holder != null) {
+                BRSettingsContentProviderHolder.get(target)._set_mContentProvider(fake);
+            } else {
+                // Fall back to pure reflection for the cache.mContentProvider field.
+                Field f = findField(cache.getClass(), "mContentProvider");
+                if (f != null) {
+                    f.setAccessible(true);
+                    f.set(cache, fake);
+                }
+            }
+            Log.w(TAG, "[SettingsPatch] " + which + " installed fake provider (holder=" + (holder != null) + ")");
+        } catch (Throwable t) {
+            Log.w(TAG, "[SettingsPatch] " + which + " failed: " + t, t);
+        }
+    }
+
+    private static Field findField(Class<?> cls, String name) {
+        Class<?> c = cls;
+        while (c != null) {
+            try {
+                return c.getDeclaredField(name);
+            } catch (NoSuchFieldException ignored) {
+                c = c.getSuperclass();
+            }
+        }
+        return null;
     }
 
     private static Application createPlainApplication(
@@ -434,6 +570,23 @@ public final class AppInstrumentation extends BaseInstrumentationDelegate implem
     public void callApplicationOnCreate(Application app) {
         checkHCallback();
         maybeForceStableLocale(app);
+        // Re-install the fake Settings provider after installProviders().
+        // ContentProviderDelegate.init() (invoked from installProviders) calls
+        // clearSettingProvider(), which nulls out the fake provider we installed in
+        // newApplication(). Re-patch here so later Settings reads (e.g. HwPhoneWindow's
+        // Settings.Global.getInt during Activity.attach) are also answered locally
+        // instead of hitting the real provider and throwing "does not belong to <uid>".
+        try {
+            String pkg = app != null ? app.getPackageName() : null;
+            if (!NINEBOT_PACKAGE.equals(pkg)) {
+                pkg = resolvePackageName(app != null ? app.getBaseContext() : null);
+            }
+            if (NINEBOT_PACKAGE.equals(pkg)) {
+                installFakeSettingsProvider();
+            }
+        } catch (Throwable t) {
+            Log.w(TAG, "[SettingsPatch] re-install at onCreate failed: " + t);
+        }
         super.callApplicationOnCreate(app);
     }
 

@@ -56,6 +56,19 @@ public class SystemProviderStub extends ClassInvocationStub implements BContentP
         if ("call".equals(methodName)) {
             
             if (args != null) {
+                // IContentProvider.call(String callingPkg, String method, String arg, Bundle extras)
+                // Settings$NameValueCache.getStringForUser passes the virtual app's package
+                // (e.g. cn.ninebot.ninebot) as callingPkg. The system SettingsProvider then
+                // runs AppOpsManager.checkPackage(callingPkg, Binder.getCallingUid()) and rejects
+                // it because the virtual app's package does not belong to the host UID
+                // ("Package ... does not belong to <uid>"). That SecurityException travels back
+                // into native code (Ninebot's libnesec.so) which does not clear the pending
+                // exception before FindClass -> ART aborts with SIGABRT.
+                // Replace the calling package with the host package so the system check passes.
+                if (args.length > 0 && args[0] instanceof String) {
+                    String hostPkg = mAppPkg != null ? mAppPkg : BlackBoxCore.getHostPkg();
+                    args[0] = hostPkg;
+                }
                 Class<?> attributionSourceClass = BRAttributionSource.getRealClass();
                 for (int i = 0; i < args.length; i++) {
                     Object arg = args[i];

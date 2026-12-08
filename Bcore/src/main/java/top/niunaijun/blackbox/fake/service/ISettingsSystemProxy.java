@@ -47,7 +47,7 @@ public class ISettingsSystemProxy extends ClassInvocationStub {
             } catch (SecurityException e) {
                 
                 String message = e.getMessage();
-                if (message != null && message.contains("Calling uid") && message.contains("doesn't match source uid")) {
+                if ((message != null && ((message.contains("Calling uid") && message.contains("doesn't match source uid")) || message.contains("does not belong to") || message.contains("doesn't belong to")))) {
                     Slog.w(TAG, "UID mismatch in getStringForUser, returning safe default: " + message);
                     return ""; 
                 }
@@ -74,7 +74,7 @@ public class ISettingsSystemProxy extends ClassInvocationStub {
             } catch (SecurityException e) {
                 
                 String message = e.getMessage();
-                if (message != null && message.contains("Calling uid") && message.contains("doesn't match source uid")) {
+                if ((message != null && ((message.contains("Calling uid") && message.contains("doesn't match source uid")) || message.contains("does not belong to") || message.contains("doesn't belong to")))) {
                     Slog.w(TAG, "UID mismatch in getString, returning safe default: " + message);
                     return ""; 
                 }
@@ -101,7 +101,7 @@ public class ISettingsSystemProxy extends ClassInvocationStub {
             } catch (SecurityException e) {
                 
                 String message = e.getMessage();
-                if (message != null && message.contains("Calling uid") && message.contains("doesn't match source uid")) {
+                if ((message != null && ((message.contains("Calling uid") && message.contains("doesn't match source uid")) || message.contains("does not belong to") || message.contains("doesn't belong to")))) {
                     Slog.w(TAG, "UID mismatch in putString, returning false: " + message);
                     return false; 
                 }

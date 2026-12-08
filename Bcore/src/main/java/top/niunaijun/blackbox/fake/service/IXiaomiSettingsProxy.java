@@ -53,7 +53,7 @@ public class IXiaomiSettingsProxy extends ClassInvocationStub {
             } catch (SecurityException e) {
                 
                 String message = e.getMessage();
-                if (message != null && message.contains("Calling uid") && message.contains("doesn't match source uid")) {
+                if ((message != null && ((message.contains("Calling uid") && message.contains("doesn't match source uid")) || message.contains("does not belong to") || message.contains("doesn't belong to")))) {
                     Slog.w(TAG, "Xiaomi UID mismatch in getStringForUser, returning safe default: " + message);
                     return getSafeDefaultForXiaomiSettings();
                 }
@@ -80,7 +80,7 @@ public class IXiaomiSettingsProxy extends ClassInvocationStub {
             } catch (SecurityException e) {
                 
                 String message = e.getMessage();
-                if (message != null && message.contains("Calling uid") && message.contains("doesn't match source uid")) {
+                if ((message != null && ((message.contains("Calling uid") && message.contains("doesn't match source uid")) || message.contains("does not belong to") || message.contains("doesn't belong to")))) {
                     Slog.w(TAG, "Xiaomi UID mismatch in getString, returning safe default: " + message);
                     return getSafeDefaultForXiaomiSettings();
                 }
@@ -107,7 +107,7 @@ public class IXiaomiSettingsProxy extends ClassInvocationStub {
             } catch (SecurityException e) {
                 
                 String message = e.getMessage();
-                if (message != null && message.contains("Calling uid") && message.contains("doesn't match source uid")) {
+                if ((message != null && ((message.contains("Calling uid") && message.contains("doesn't match source uid")) || message.contains("does not belong to") || message.contains("doesn't belong to")))) {
                     Slog.w(TAG, "Xiaomi UID mismatch in getIntForUser, returning safe default: " + message);
                     return getSafeDefaultIntForXiaomiSettings();
                 }
@@ -134,7 +134,7 @@ public class IXiaomiSettingsProxy extends ClassInvocationStub {
             } catch (SecurityException e) {
                 
                 String message = e.getMessage();
-                if (message != null && message.contains("Calling uid") && message.contains("doesn't match source uid")) {
+                if ((message != null && ((message.contains("Calling uid") && message.contains("doesn't match source uid")) || message.contains("does not belong to") || message.contains("doesn't belong to")))) {
                     Slog.w(TAG, "Xiaomi UID mismatch in getInt, returning safe default: " + message);
                     return getSafeDefaultIntForXiaomiSettings();
                 }
@@ -161,7 +161,7 @@ public class IXiaomiSettingsProxy extends ClassInvocationStub {
             } catch (SecurityException e) {
                 
                 String message = e.getMessage();
-                if (message != null && message.contains("Calling uid") && message.contains("doesn't match source uid")) {
+                if ((message != null && ((message.contains("Calling uid") && message.contains("doesn't match source uid")) || message.contains("does not belong to") || message.contains("doesn't belong to")))) {
                     Slog.w(TAG, "Xiaomi UID mismatch in Global.getStringForUser, returning safe default: " + message);
                     return getSafeDefaultForXiaomiSettings();
                 }
@@ -188,7 +188,7 @@ public class IXiaomiSettingsProxy extends ClassInvocationStub {
             } catch (SecurityException e) {
                 
                 String message = e.getMessage();
-                if (message != null && message.contains("Calling uid") && message.contains("doesn't match source uid")) {
+                if ((message != null && ((message.contains("Calling uid") && message.contains("doesn't match source uid")) || message.contains("does not belong to") || message.contains("doesn't belong to")))) {
                     Slog.w(TAG, "Xiaomi UID mismatch in Global.getString, returning safe default: " + message);
                     return getSafeDefaultForXiaomiSettings();
                 }

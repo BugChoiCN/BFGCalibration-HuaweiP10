@@ -484,6 +484,16 @@ public class BActivityThread extends IBActivityThread.Stub {
             Security.removeProvider("AndroidNSSP");
             BRNetworkSecurityConfigProvider.get().install(packageContext);
         }
+        // Wrap the system 'settings' provider before the Application is created.
+        // Apps that read Settings.Global in attachBaseContext (e.g. Ninebot's embedded
+        // NetEase Yidun shell) would otherwise hit the raw provider; the resulting
+        // SecurityException crosses into native code and aborts the process (SIGABRT).
+        try {
+            ContentProviderDelegate.initSettingsProviderEarly();
+        } catch (Throwable earlyInitError) {
+            Slog.w(TAG, "Early settings provider init failed: " + earlyInitError.getMessage());
+        }
+
         Application application;
         try {
             onBeforeCreateApplication(packageName, processName, packageContext);

@@ -39,7 +39,7 @@ public class FeatureFlagUtilsProxy extends ClassInvocationStub {
                 return method.invoke(who, args);
             } catch (Exception e) {
                 String errorMsg = e.getMessage();
-                if (errorMsg != null && errorMsg.contains("Calling uid") && errorMsg.contains("doesn't match source uid")) {
+                if ((errorMsg != null && ((errorMsg.contains("Calling uid") && errorMsg.contains("doesn't match source uid")) || errorMsg.contains("does not belong to") || errorMsg.contains("doesn't belong to")))) {
                     Slog.w(TAG, "UID mismatch in FeatureFlagUtils.isEnabled, returning safe default: " + errorMsg);
                     return true; 
                 }
@@ -57,7 +57,7 @@ public class FeatureFlagUtilsProxy extends ClassInvocationStub {
                 return method.invoke(who, args);
             } catch (Exception e) {
                 String errorMsg = e.getMessage();
-                if (errorMsg != null && errorMsg.contains("Calling uid") && errorMsg.contains("doesn't match source uid")) {
+                if ((errorMsg != null && ((errorMsg.contains("Calling uid") && errorMsg.contains("doesn't match source uid")) || errorMsg.contains("does not belong to") || errorMsg.contains("doesn't belong to")))) {
                     Slog.w(TAG, "UID mismatch in FeatureFlagUtils.getString, returning safe default: " + errorMsg);
                     return "true"; 
                 }
@@ -75,7 +75,7 @@ public class FeatureFlagUtilsProxy extends ClassInvocationStub {
                 return method.invoke(who, args);
             } catch (Exception e) {
                 String errorMsg = e.getMessage();
-                if (errorMsg != null && errorMsg.contains("Calling uid") && errorMsg.contains("doesn't match source uid")) {
+                if ((errorMsg != null && ((errorMsg.contains("Calling uid") && errorMsg.contains("doesn't match source uid")) || errorMsg.contains("does not belong to") || errorMsg.contains("doesn't belong to")))) {
                     Slog.w(TAG, "UID mismatch in FeatureFlagUtils.getInt, returning safe default: " + errorMsg);
                     return 1; 
                 }
@@ -93,7 +93,7 @@ public class FeatureFlagUtilsProxy extends ClassInvocationStub {
                 return method.invoke(who, args);
             } catch (Exception e) {
                 String errorMsg = e.getMessage();
-                if (errorMsg != null && errorMsg.contains("Calling uid") && errorMsg.contains("doesn't match source uid")) {
+                if ((errorMsg != null && ((errorMsg.contains("Calling uid") && errorMsg.contains("doesn't match source uid")) || errorMsg.contains("does not belong to") || errorMsg.contains("doesn't belong to")))) {
                     Slog.w(TAG, "UID mismatch in FeatureFlagUtils.getLong, returning safe default: " + errorMsg);
                     return 1L; 
                 }
@@ -111,7 +111,7 @@ public class FeatureFlagUtilsProxy extends ClassInvocationStub {
                 return method.invoke(who, args);
             } catch (Exception e) {
                 String errorMsg = e.getMessage();
-                if (errorMsg != null && errorMsg.contains("Calling uid") && errorMsg.contains("doesn't match source uid")) {
+                if ((errorMsg != null && ((errorMsg.contains("Calling uid") && errorMsg.contains("doesn't match source uid")) || errorMsg.contains("does not belong to") || errorMsg.contains("doesn't belong to")))) {
                     Slog.w(TAG, "UID mismatch in FeatureFlagUtils.getFloat, returning safe default: " + errorMsg);
                     return 1.0f; 
                 }
@@ -129,7 +129,7 @@ public class FeatureFlagUtilsProxy extends ClassInvocationStub {
                 return method.invoke(who, args);
             } catch (Exception e) {
                 String errorMsg = e.getMessage();
-                if (errorMsg != null && errorMsg.contains("Calling uid") && errorMsg.contains("doesn't match source uid")) {
+                if ((errorMsg != null && ((errorMsg.contains("Calling uid") && errorMsg.contains("doesn't match source uid")) || errorMsg.contains("does not belong to") || errorMsg.contains("doesn't belong to")))) {
                     Slog.w(TAG, "UID mismatch in FeatureFlagUtils.getBoolean, returning safe default: " + errorMsg);
                     return true; 
                 }

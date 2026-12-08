@@ -18,6 +18,7 @@ import android.os.Parcel;
 import android.os.Parcelable;
 
 import java.util.ArrayList;
+import java.lang.reflect.Field;
 
 import top.niunaijun.blackbox.entity.pm.InstallOption;
 import top.niunaijun.blackbox.utils.compat.BuildCompat;
@@ -126,17 +127,20 @@ public class BPackage implements Parcelable {
         this.mAppMetaData = aPackage.mAppMetaData;
         
         this.packageName = aPackage.packageName;
-        this.mPreferredOrder = aPackage.mPreferredOrder;
-        this.mSharedUserId = aPackage.mSharedUserId;
-        this.usesLibraries = aPackage.usesLibraries;
-        this.usesOptionalLibraries = aPackage.usesOptionalLibraries;
-        this.mVersionCode = aPackage.mVersionCode;
+        this.mPreferredOrder = getPackageIntField(aPackage, "mPreferredOrder", 0);
+        this.mSharedUserId = getPackageStringField(aPackage, "mSharedUserId");
+        this.usesLibraries = getPackageStringListField(aPackage, "usesLibraries");
+        this.usesOptionalLibraries = getPackageStringListField(aPackage, "usesOptionalLibraries");
+        this.mVersionCode = getPackageIntField(aPackage, "mVersionCode", 0);
         this.applicationInfo = aPackage.applicationInfo;
-        this.mVersionName = aPackage.mVersionName;
-        this.baseCodePath = aPackage.baseCodePath;
-        this.mSharedUserLabel = aPackage.mSharedUserLabel;
-        this.configPreferences = aPackage.configPreferences;
-        this.reqFeatures = aPackage.reqFeatures;
+        this.mVersionName = getPackageStringField(aPackage, "mVersionName");
+        this.baseCodePath = getPackageStringField(aPackage, "baseCodePath");
+        if (this.baseCodePath == null && aPackage.applicationInfo != null) {
+            this.baseCodePath = aPackage.applicationInfo.sourceDir;
+        }
+        this.mSharedUserLabel = getPackageIntField(aPackage, "mSharedUserLabel", 0);
+        this.configPreferences = getConfigPreferences(aPackage);
+        this.reqFeatures = getReqFeatures(aPackage);
     }
 
     protected BPackage(Parcel in) {
@@ -444,10 +448,25 @@ public class BPackage implements Parcelable {
         }
 
         public SigningDetails(PackageParser.SigningDetails signingDetails) {
-            if (signingDetails.pastSigningCertificates == null) {
-                this.signatures = signingDetails.signatures;
-            } else {
-                this.signatures = signingDetails.pastSigningCertificates;
+            // Read hidden fields reflectively: on some OEM ROMs (e.g. Huawei
+            // EMUI) PackageParser$SigningDetails layout differs and direct
+            // field access throws NoSuchFieldError, aborting the whole install.
+            Signature[] result = getSignatureField(signingDetails, "pastSigningCertificates");
+            if (result == null || result.length == 0) {
+                result = getSignatureField(signingDetails, "signatures");
+            }
+            this.signatures = result;
+        }
+
+        private static Signature[] getSignatureField(Object signingDetails, String name) {
+            if (signingDetails == null) return null;
+            try {
+                Field field = signingDetails.getClass().getDeclaredField(name);
+                field.setAccessible(true);
+                Object value = field.get(signingDetails);
+                return value instanceof Signature[] ? (Signature[]) value : null;
+            } catch (Throwable ignored) {
+                return null;
             }
         }
 
@@ -718,6 +737,45 @@ public class BPackage implements Parcelable {
         dest.writeTypedList(this.configPreferences);
         dest.writeTypedList(this.reqFeatures);
         dest.writeParcelable(this.installOption, flags);
+    }
+
+    private static Object getPkgField(Object pkg, String name) {
+        if (pkg == null) return null;
+        try {
+            Field field = pkg.getClass().getDeclaredField(name);
+            field.setAccessible(true);
+            return field.get(pkg);
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    private static String getPackageStringField(Object pkg, String name) {
+        Object v = getPkgField(pkg, name);
+        return v instanceof String ? (String) v : null;
+    }
+
+    private static int getPackageIntField(Object pkg, String name, int def) {
+        Object v = getPkgField(pkg, name);
+        return v instanceof Integer ? (Integer) v : def;
+    }
+
+    @SuppressWarnings("unchecked")
+    private static ArrayList<String> getPackageStringListField(Object pkg, String name) {
+        Object v = getPkgField(pkg, name);
+        return v instanceof ArrayList ? (ArrayList<String>) v : new ArrayList<String>();
+    }
+
+    @SuppressWarnings("unchecked")
+    private static ArrayList<ConfigurationInfo> getConfigPreferences(Object pkg) {
+        Object v = getPkgField(pkg, "configPreferences");
+        return v instanceof ArrayList ? (ArrayList<ConfigurationInfo>) v : null;
+    }
+
+    @SuppressWarnings("unchecked")
+    private static ArrayList<FeatureInfo> getReqFeatures(Object pkg) {
+        Object v = getPkgField(pkg, "reqFeatures");
+        return v instanceof ArrayList ? (ArrayList<FeatureInfo>) v : null;
     }
 
     public static final Parcelable.Creator<BPackage> CREATOR = new Parcelable.Creator<BPackage>() {
